@@ -1,54 +1,31 @@
 # House Price App
 
-A FastAPI service that predicts median house values for California districts, using a scikit-learn model trained on the 1990 California Housing census data. It's packaged as a Docker image that runs as a non-root user.
+A FastAPI service that estimates median house values for California districts, using a Random Forest trained on the 1990 California Housing census data. It runs in Docker as a non-root user.
 
-## Run locally
+## Run
 
 ```bash
 docker compose up -d --build
+docker compose exec web python -m pytest -v
 ```
-
-Then open:
 
 - http://localhost:8000 — web form
 - http://localhost:8000/docs — Swagger UI
 - http://localhost:8000/health — health check
 
-The model is trained during the image build (`train.py`), so the first build takes a minute or so.
+The model is trained during the image build (`train.py`), so the build needs internet access to download the dataset.
 
 ## API
 
-`POST /predict`
+`POST /predict` takes the eight features as JSON numbers:
 
 ```json
 {
-  "med_inc": 8.3252,
-  "house_age": 41,
-  "ave_rooms": 6.984,
-  "ave_bedrms": 1.024,
-  "population": 322,
-  "ave_occup": 2.556,
-  "latitude": 37.88,
-  "longitude": -122.23
+  "med_inc": 8.3, "house_age": 41, "ave_rooms": 6.9, "ave_bedrms": 1,
+  "population": 322, "ave_occup": 2.5, "latitude": 37.88, "longitude": -122.23
 }
 ```
 
-Response:
+and returns `{"estimated_price": ...}` in USD.
 
-```json
-{ "predicted_price": 452600.0, "model": "RandomForestRegressor" }
-```
-
-Invalid input (e.g. a negative `house_age`) is rejected with `422 Unprocessable Entity` by the Pydantic schema in `app/schemas.py`.
-
-## Project layout
-
-```
-app/
-  main.py        FastAPI app, loads the model on startup
-  schemas.py     request/response validation
-  static/        web form
-train.py         trains and saves the model
-Dockerfile       multi-stage build, non-root runtime
-docker-compose.yml
-```
+Requests with missing fields, extra fields, strings instead of numbers, or out-of-range values (e.g. `house_age` below 1) are rejected with `422` by the Pydantic schema in `app/schemas.py`.
