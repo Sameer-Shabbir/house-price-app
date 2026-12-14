@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    image: house-price-app:latest
+    container_name: house-price-api
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
